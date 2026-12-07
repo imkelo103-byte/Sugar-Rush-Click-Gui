@@ -1,20 +1,48 @@
-name: build
-on: [push, workflow_dispatch]
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          java-version: 21
-          distribution: temurin
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: 9.2.0
-      - run: gradle build
-        working-directory: sugarrush-gui
-      - uses: actions/upload-artifact@v4
-        with:
-          name: sugarrush-jar
-          path: sugarrush-gui/build/libs/*.jar
+    // ---- category node ----
+    class Node extends ButtonWidget {
+        final int idx, ncx, ncy, r;
+
+        Node(int idx, int ncx, int ncy, int r, Runnable action) {
+            super(ncx - r, ncy - r, r * 2, r * 2, net.minecraft.text.Text.literal(CATS[idx].name()), b -> action.run(), DEFAULT_NARRATION_SUPPLIER);
+            this.idx = idx; this.ncx = ncx; this.ncy = ncy; this.r = r;
+            this.setAlpha(0f);
+        }
+
+        @Override
+        public void drawIcon(DrawContext ctx, int mouseX, int mouseY, float delta) {
+            boolean sel = idx == selected;
+            int rr = isHovered() ? r + 2 : r;
+            cloud(ctx, ncx, ncy, rr, idx % 2 == 0 ? CANDY : SNOW);
+            disc(ctx, ncx, ncy, (int) (rr * 0.62), SNOW);
+            disc(ctx, ncx, ncy, (int) (rr * 0.58), sel ? BLUSH : DEEP);
+            String label = CATS[idx].mods() == null ? (acToggled ? "AC on" : "AC off") : CATS[idx].name();
+            var tr = MinecraftClient.getInstance().textRenderer;
+            ctx.drawCenteredTextWithShadow(tr, label, ncx, ncy - 4, sel ? RED : SNOW);
+        }
+    }
+
+    // ---- module row ----
+    class Row extends ButtonWidget {
+        final String mod;
+
+        Row(int x, int y, int w, int h, String mod) {
+            super(x, y, w, h, net.minecraft.text.Text.literal(mod), b -> {
+                if (!ON.remove(mod)) ON.add(mod);
+            }, DEFAULT_NARRATION_SUPPLIER);
+            this.mod = mod;
+            this.setAlpha(0f);
+        }
+
+        @Override
+        public void drawIcon(DrawContext ctx, int mouseX, int mouseY, float delta) {
+            boolean on = ON.contains(mod);
+            int bg = on ? RED : (isHovered() ? 0x90FFFFFF : 0x90400008);
+            ctx.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), bg);
+            var tr = MinecraftClient.getInstance().textRenderer;
+            ctx.drawTextWithShadow(tr, mod, getX() + 6, getY() + (getHeight() - 8) / 2, SNOW);
+            int px = getX() + getWidth() - 20, py = getY() + (getHeight() - 8) / 2;
+            ctx.fill(px, py, px + 14, py + 8, on ? SNOW : 0x60FFFFFF);
+            ctx.fill(on ? px + 8 : px + 1, py + 1, on ? px + 13 : px + 6, py + 7, on ? RED : SNOW);
+        }
+    }
+}
